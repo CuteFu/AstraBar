@@ -1,8 +1,8 @@
-![AstraBar · Sol 和 Terra 的明暗主题演示](docs/preview.gif)
+![AstraBar · 输入 Astra 唤出三颗行星，点选 Sol 和 Terra 观看日升与萌芽](docs/preview.gif)
 
 # AstraBar
 
-打出 `Sol`，太阳从字母上升起来。打出 `Terra`，字母下面长出两棵芽。
+打出 `Astra`，蓝紫色的光从左扫到右，三颗行星浮现在字母周围。点一下 `Sol`，太阳升起。再试试 `Terra`，看看字母下面冒出的小芽。
 
 AstraBar 给 Windows 版 Codex 的输入框加了一排快捷短语。43 个彩蛋可以手打，也可以点选。菜单跟随客户端的中英文和明暗设置。
 
@@ -16,7 +16,7 @@ An unofficial Windows launcher for Codex with 43 animated phrases, one-click ins
 2. 从系统托盘完全退出普通模式下的 Codex。双击安装包，点 **安装并启动**。
 3. 打开 Codex 对话。点输入框下的星球，或打开 **全部彩蛋** 按用途选词。选中的短语会插入光标处，已有选区会被替换。按发送键才会提交草稿。
 
-以后从桌面或开始菜单打开 **AstraBar**。安装仅针对当前 Windows 用户，程序使用系统的 .NET Framework。首次发布的安装包未签名，校验文件和源码随版本提供。
+以后从桌面或开始菜单打开 **AstraBar**，它会启动官方客户端并加载快捷栏。安装器仅为当前用户安装启动器，保留客户端原文件、快捷方式和快捷键。完全退出后，直接打开原版 Codex 会进入普通模式。首次发布的安装包未签名，校验文件和源码随版本提供。
 
 **兼容范围**　Windows x64、.NET Framework 4.8 或更高版本、Microsoft Store 安装的 Codex。已在 `OpenAI.Codex 26.1218.6710.0` 上测试。该版本在 Windows 中显示为 ChatGPT，请切换到 Codex 模式。应用执行别名为 `chatgpt-desktop.exe`。
 
@@ -47,7 +47,7 @@ Use Windows x64 with .NET Framework 4.8 or later and the Microsoft Store build o
 2. Quit Codex from the system tray. Run setup and select **Install**. Setup adds per-user shortcuts to the desktop and Start menu and launches Codex.
 3. Type `Astra`, `Sol` or `Terra`, or select **All Easter eggs**. Clicking inserts the phrase at the caret or replaces the selection. You decide when to send.
 
-Use the **AstraBar** shortcut for future launches. Rerun it to attach to a newly opened or reloaded window. If the app cannot be found, enable the `chatgpt-desktop.exe` execution alias in Windows Settings. Client updates may change the layout or window address.
+Use the **AstraBar** shortcut to launch the official client with the bar enabled. Setup leaves the original app files, shortcuts and hotkeys unchanged. After a full quit, launching Codex directly starts a standard session. Rerun AstraBar to attach to a newly opened or reloaded window in an enhanced session. If the app cannot be found, enable the `chatgpt-desktop.exe` execution alias in Windows Settings. Client updates may change the layout or window address.
 
 **Local debugging**　AstraBar checks the Store package and listener owner, loads its embedded script into Codex main windows over a loopback debugging port, then exits. The script matches phrases locally. Other programs on the same machine may use this port to read or control the session until Codex fully exits. Use it on trusted machines. Quit Codex from the tray and use its original shortcut for a standard session. To uninstall, quit Codex and remove AstraBar in Windows Settings → Apps.
 
