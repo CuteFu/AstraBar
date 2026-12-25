@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AstraBar · 彩蛋试打</title>
+<style>
+  * { box-sizing:border-box }
+  :root { color-scheme:light dark }
+  body { margin:0; min-height:100dvh; display:grid; place-items:center; background:light-dark(#f7f7f7,#191a1a); color:light-dark(#222,#f7f7ff); font:16px/1.6 'Segoe UI',sans-serif }
+  main { width:min(670px,92vw) }
+  h1 { font:600 28px/1.25 system-ui,sans-serif; margin:0; letter-spacing:-1px }
+  p { color:light-dark(#666,#b2b2b6); margin:12px 0 24px; font-size:14px }
+  [data-astra-demo] { border-radius:22px; border:1px solid light-dark(#ddd,#424343); background:light-dark(#fff,#303131); min-height:160px; padding:52px 28px; font:23px/1.65 system-ui,sans-serif; white-space:pre-wrap; overflow-wrap:anywhere; outline:none }
+  [data-astra-demo]:empty::before { content:'Astra'; color:#767689; pointer-events:none }
+  [data-astra-demo]:focus { border-color:#8b88d5 }
+  button { float:right; margin-left:6px; color:inherit; background:transparent; padding:6px 12px; border:1px solid light-dark(#ddd,#444); border-radius:16px; font:13px system-ui,sans-serif; cursor:pointer }
+  @media (max-width: 410px) { h1 {clear:both; padding-top:12px} }
+</style>
+<main>
+  <button type="button" id="language">English</button>
+  <button type="button" id="theme">切换明暗</button>
+  <h1>AstraBar</h1>
+  <p>输入 Sol 或 Terra 试试。打开「全部彩蛋」可按用途点选 43 条短语。</p>
+  <div data-astra-composer><div data-astra-demo role="textbox" aria-label="试打区" contenteditable="plaintext-only" spellcheck="false"></div></div>
+</main>
+<script src="AstraBar.js"></script>
+<script>
+  const language = document.querySelector('#language');
+  const theme = document.querySelector('#theme');
+  function localize(zh) {
+    document.documentElement.lang = zh ? 'zh-CN' : 'en';
+    document.title = zh ? 'AstraBar · 彩蛋试打' : 'AstraBar · Easter egg demo';
+    language.textContent = zh ? 'English' : '中文';
+    theme.textContent = zh ? '切换明暗' : 'Toggle theme';
+    document.querySelector('p').textContent = zh ? '输入 Sol 或 Terra 试试。打开「全部彩蛋」可按用途点选 43 条短语。' : 'Type Sol or Terra, or browse 43 phrases under “All Easter eggs”.';
+    document.querySelector('[data-astra-demo]').setAttribute('aria-label',zh ? '试打区' : 'Try a phrase');
+  }
+  localize(navigator.language.toLowerCase().startsWith('zh'));
+  language.onclick = () => localize(document.documentElement.lang === 'en');
+  theme.onclick = () => {
+    const current = document.documentElement.style.colorScheme || (matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
+    document.documentElement.style.colorScheme = current==='dark'?'light':'dark';
+  };
+</script>
+</html>

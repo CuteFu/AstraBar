@@ -1,0 +1,11 @@
+/dist/
+/.vs/
+*.user
+*.pdb
+*.asar
+*.exe
+*.zip
+*.pfx
+*.key
+*.pem
+*.log
