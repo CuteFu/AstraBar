@@ -17,7 +17,7 @@ try {
     & $compiler /nologo /utf8output /codepage:65001 /optimize+ /target:winexe /platform:x64 `
         /r:System.Windows.Forms.dll /r:System.Net.Http.dll /r:System.Management.dll /r:System.Web.Extensions.dll `
         /win32icon:installer\AstraBar.ico /resource:src\AstraBar.js,AstraBar.js /out:dist\AstraBar.exe `
-        src\Launcher.cs src\Composer.cs
+        src\Launcher.cs src\Composer.cs src\Links.cs src\Hotkey.cs
     if ($LASTEXITCODE -ne 0) { throw 'C# compilation failed.' }
     $version = [Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path dist\AstraBar.exe).Path).FileVersion
     $version = ([version]$version).ToString(3)

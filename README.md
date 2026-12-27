@@ -8,17 +8,30 @@ AstraBar 给 Windows 版 Codex 的输入框加了一排快捷短语。43 个彩�
 
 An unofficial Windows launcher for Codex with 43 animated phrases, one-click insertion and a bilingual shortcut bar.
 
-**[下载 Windows x64 安装包](https://github.com/CuteFu/AstraBar/releases/download/v0.1.0/AstraBar-Setup-0.1.0-x64.exe)** · [Releases](https://github.com/CuteFu/AstraBar/releases) · [English](#english) · [彩蛋手册](docs/phrases.zh-CN.md) · [MIT](LICENSE)
+**[下载 Windows x64 安装包](https://github.com/CuteFu/AstraBar/releases/download/v0.2.1/AstraBar-Setup-0.2.1-x64.exe)** · [Releases](https://github.com/CuteFu/AstraBar/releases) · [English](#english) · [彩蛋手册](docs/phrases.zh-CN.md) · [MIT](LICENSE)
 
 ## 安装
 
-1. 下载 `AstraBar-Setup-0.1.0-x64.exe`。可以对照[校验文件](https://github.com/CuteFu/AstraBar/releases/download/v0.1.0/AstraBar-Setup-0.1.0-x64.exe.sha256)检查安装包。
-2. 从系统托盘完全退出普通模式下的 Codex。双击安装包，点 **安装并启动**。
-3. 打开 Codex 对话。点输入框下的星球，或打开 **全部彩蛋** 按用途选词。选中的短语会插入光标处，已有选区会被替换。按发送键才会提交草稿。
-
-以后从桌面或开始菜单打开 **AstraBar**，它会启动官方客户端并加载快捷栏。安装器仅为当前用户安装启动器，保留客户端原文件、快捷方式和快捷键。完全退出后，直接打开原版 Codex 会进入普通模式。首次发布的安装包未签名，校验文件和源码随版本提供。
+1. 下载 `AstraBar-Setup-0.2.1-x64.exe`。安装包未签名，可用 [SHA-256 校验文件](https://github.com/CuteFu/AstraBar/releases/download/v0.2.1/AstraBar-Setup-0.2.1-x64.exe.sha256) 核对下载内容。
+2. 保存工作，在 ChatGPT 主窗口按 **Ctrl + Q**，如有提示请确认退出。双击安装包，选择启动方式后安装。重新安装可切换模式。
+3. 打开 Codex 对话，输入 `Astra`，或点击下方的星球和「全部彩蛋」。点击短语会插入光标处或替换选区，发送前可以继续修改。
 
 **兼容范围**　Windows x64、.NET Framework 4.8 或更高版本、Microsoft Store 安装的 Codex。已在 `OpenAI.Codex 26.1218.6710.0` 上测试。该版本在 Windows 中显示为 ChatGPT，请切换到 Codex 模式。应用执行别名为 `chatgpt-desktop.exe`。
+
+**使用前请注意**　AstraBar 会在本机打开调试端口。其他本地程序可能通过它控制会话，直到你完全退出客户端。请仅在可信设备上使用。[了解工作方式](#工作方式)
+
+## 两种启动方式
+
+| 启动方式 | 安装时的行为 |
+| --- | --- |
+| 独立启动（默认） | 创建桌面和开始菜单的 AstraBar 快捷方式。切回此模式时还原已接管的入口。 |
+| 集成启动 | 另行备份并接管当前用户桌面和开始菜单「程序」根目录中可识别的 `ChatGPT.lnk` 和 `Codex.lnk`。保留原名称、图标和组合键。若原图标引用的旧商店包已被清理，则改用当前 ChatGPT 程序的图标。 |
+
+集成模式识别商店版主程序、应用执行别名和部分 AppsFolder 链接。它会跳过带自定义参数的启动项。仅在集成模式检测到 DragonCodexBoot 时显示额外选项，默认不勾选。勾选会跳过其开场动画。商店原生应用列表、搜索结果、任务栏和开始菜单固定项、应用内快捷键、协议链接、公共桌面均保持不变。直接从普通入口启动的进程无法加载彩蛋，需要先从托盘退出。
+
+**可选热键**　选择 Ctrl + Alt + 字母后会启动托盘助手，并为当前用户添加名为 `AstraBar Hotkey` 的登录启动项。助手仅注册指定的组合键。已占用的按键会跳过。可从托盘菜单退出助手，或重新安装时选「不设置」永久关闭。此设置默认关闭。原快捷方式已保存的按键仍由 Windows 处理。
+
+**还原**　请使用系统卸载功能，保留安装目录中的 `links.json` 直到卸载完成。该文件包含原始快捷方式的本机备份。卸载会停止助手、移除其登录项、还原仍在管理的入口，并保留后来改指其他程序的快捷方式。还原的是原文件，失效的旧路径也会原样恢复。若手动修改的快捷方式仍指向 AstraBar，卸载会停止并保留备份。先将修改版另存，再还原其设置或移走冲突文件后重试。
 
 **试用**　下载源码后用新版 Edge 或 Chrome 打开 [src/demo.html](src/demo.html)，可以独立切换语言和主题。三个原生彩蛋在试打页使用近似动画。完整词表和出处见 [彩蛋手册](docs/phrases.zh-CN.md)。
 
@@ -30,9 +43,11 @@ An unofficial Windows launcher for Codex with 43 animated phrases, one-click ins
 
 AstraBar 是社区制作的桌面增强工具。启动器在 `127.0.0.1` 上使用随机本地调试端口，核对应用包身份、监听地址、所属进程和主窗口地址，然后加载内嵌的 [AstraBar.js](src/AstraBar.js) 并退出。动画脚本在页面内匹配光标前的短语，使用 CSS 高亮和 Canvas 渲染。匹配过程在本机完成，草稿只在内存中处理。
 
-**本机访问范围**　Codex 运行期间，本机其他程序也可能通过调试端口读取页面或控制会话。只在可信设备上启用。完全退出 Codex 才会关闭该端口。需要普通模式时，从托盘退出后用原来的 Codex 快捷方式启动。
+**本机访问范围**　Codex 运行期间，本机其他程序也可能通过调试端口读取页面或控制会话。只在可信设备上启用。完全退出 Codex 才会关闭该端口。需要普通模式时，请完全退出，再通过商店注册的应用入口启动，或切回独立模式后使用原快捷方式。
 
 ## 常见问题
+
+- **关闭了窗口，仍提示普通模式在运行**　请保存工作后按 **Ctrl + Q**，等 `ChatGPT.exe` 退出再启动 AstraBar。也可先双击源码中的 [一次性等待工具](tools/AstraBar-Wait-And-Launch.cmd)，再退出 ChatGPT。该工具会轮询进程列表，退出后自动打开已安装的 AstraBar，不会强制结束任何进程。
 
 - **新窗口没有快捷栏**　打开目标对话，再运行一次 AstraBar 即可重新加载。启动器只处理运行当时已打开的主窗口。
 - **提示找不到客户端**　在 Windows 设置的「应用执行别名」中启用 `chatgpt-desktop.exe`。托盘中仍有普通模式的 Codex 时，先完全退出。
@@ -41,15 +56,19 @@ AstraBar 是社区制作的桌面增强工具。启动器在 `127.0.0.1` 上使�
 
 ## English
 
+**Launch options**　Standalone mode is the default. Integration also redirects recognized ChatGPT.lnk and Codex.lnk files directly on your personal desktop and in your Start menu Programs folder, keeping the original names, icons and shortcut keys. Stale Store icon paths fall back to the current ChatGPT executable. The DragonCodexBoot option appears only when detected in integrated mode and requires separate opt-in. Store registrations, pinned apps, in-app hotkeys and custom arguments are untouched. An optional Ctrl + Alt + letter runs a tray helper now and at sign-in. Select None to disable it. Reinstall in standalone mode or uninstall to restore managed links and remove the helper's startup entry. Keep the local links.json backups until then. A later replacement pointing elsewhere is left alone.
+
+**Installation**
+
 Use Windows x64 with .NET Framework 4.8 or later and the Microsoft Store build of Codex. Tested with `OpenAI.Codex 26.1218.6710.0`. The desktop app may be named ChatGPT. Open a Codex chat after launch.
 
-1. Download `AstraBar-Setup-0.1.0-x64.exe` from **Releases**. The installer is unsigned. A SHA-256 checksum and source code accompany the release.
-2. Quit Codex from the system tray. Run setup and select **Install**. Setup adds per-user shortcuts to the desktop and Start menu and launches Codex.
+1. Download `AstraBar-Setup-0.2.1-x64.exe` from **Releases**. The installer is unsigned. A SHA-256 checksum and source code accompany the release.
+2. Save your work and press **Ctrl + Q** to quit the Windows client. Run setup, choose a launch mode and select **Install**. Setup adds per-user shortcuts to the desktop and Start menu and launches Codex.
 3. Type `Astra`, `Sol` or `Terra`, or select **All Easter eggs**. Clicking inserts the phrase at the caret or replaces the selection. You decide when to send.
 
-Use the **AstraBar** shortcut to launch the official client with the bar enabled. Setup leaves the original app files, shortcuts and hotkeys unchanged. After a full quit, launching Codex directly starts a standard session. Rerun AstraBar to attach to a newly opened or reloaded window in an enhanced session. If the app cannot be found, enable the `chatgpt-desktop.exe` execution alias in Windows Settings. Client updates may change the layout or window address.
+Use the **AstraBar** shortcut to launch the official client with the bar enabled. Both modes leave the original app files unchanged. If the standard session is still open, run the [optional wait tool](tools/AstraBar-Wait-And-Launch.cmd) before quitting. It waits for ChatGPT.exe to exit, then opens AstraBar. Rerun AstraBar to attach to a newly opened or reloaded window in an enhanced session. If the app cannot be found, enable the `chatgpt-desktop.exe` execution alias in Windows Settings. Client updates may change the layout or window address.
 
-**Local debugging**　AstraBar checks the Store package and listener owner, loads its embedded script into Codex main windows over a loopback debugging port, then exits. The script matches phrases locally. Other programs on the same machine may use this port to read or control the session until Codex fully exits. Use it on trusted machines. Quit Codex from the tray and use its original shortcut for a standard session. To uninstall, quit Codex and remove AstraBar in Windows Settings → Apps.
+**Local debugging**　AstraBar checks the Store package and listener owner, loads its embedded script into Codex main windows over a loopback debugging port, then exits. The script matches phrases locally. Other programs on the same machine may use this port to read or control the session until Codex fully exits. Use it on trusted machines. Fully quit and launch the original Store app for a standard session. To uninstall, quit Codex and remove AstraBar in Windows Settings → Apps.
 
 ## Build
 
@@ -65,10 +84,10 @@ For a portable NSIS compiler, pass the full path with `-MakeNSIS`.
 .\build.ps1 -MakeNSIS 'C:\Tools\nsis-3.11\makensis.exe'
 ```
 
-The build embeds `src/AstraBar.js` in `dist/AstraBar.exe`, then creates the installer and its SHA-256 checksum in `dist`. Release the **Setup** executable and the matching `.sha256` file together. Compare the checksum of a downloaded installer with the published file using PowerShell.
+The build embeds `src/AstraBar.js` in `dist/AstraBar.exe`, then creates the installer and its SHA-256 checksum in `dist`. Run `powershell.exe -NoProfile -File tests\Shortcuts.ps1` for isolated shortcut tests. To test the 43 phrases, install the optional test dependency `playwright-core` and run `node tests/Animations.cjs` with Microsoft Edge installed. Release the **Setup** executable and the matching `.sha256` file together. Compare the checksum of a downloaded installer with the published file using PowerShell.
 
 ```powershell
-Get-FileHash .\AstraBar-Setup-0.1.0-x64.exe -Algorithm SHA256
+Get-FileHash .\AstraBar-Setup-0.2.1-x64.exe -Algorithm SHA256
 ```
 
 ## Feedback

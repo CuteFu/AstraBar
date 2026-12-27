@@ -148,13 +148,23 @@
     );
   }
   const names = Array.from({ length: maxLength }, (_, i) => 'astra-letter-' + i);
+  // CSSOM rule edits invalidate styles throughout long conversations. Keep the
+  // rules fixed and change only properties inherited by this composer.
+  const highlightStyle = document.createElement('style');
+  const highlightScope = ':is(.ProseMirror, [data-astra-demo])';
+  highlightStyle.textContent = names.map((name, i) => {
+    const pseudo = '::highlight(' + name + ')';
+    return highlightScope + pseudo + ',' + highlightScope + ' *' + pseudo +
+      '{color:var(--astrabar-fg-' + i + ');text-shadow:var(--astrabar-glow-' + i + ',none)}';
+  }).join('');
+  document.head.append(highlightStyle);
   let active = null;
   let pending = 0;
 
   function stop() {
     if (!active) return;
     cancelAnimationFrame(active.frame);
-    active.style.remove();
+    active.cleanup();
     active.canvas.remove();
     names.forEach((name) => CSS.highlights.delete(name));
     active = null;
@@ -177,7 +187,7 @@
     if (!editor.contains(block)) return;
     const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
     walker.currentNode = node;
-    const ranges = [];
+    const offsets = [];
     let word = '';
     // Stop at a hard break or inline widget. Formatting can split a word across text nodes.
     while (node && word.length <= maxLength) {
@@ -186,10 +196,7 @@
         while (offset && word.length <= maxLength) {
           word = node.data[--offset] + word;
           if (word.length > maxLength) break;
-          const r = document.createRange();
-          r.setStart(node, offset);
-          r.setEnd(node, offset + 1);
-          ranges.unshift(r);
+          offsets.push([node, offset]);
         }
       } else if (node.matches('br,img,[contenteditable=false]')) break;
       node = walker.previousNode();
@@ -199,7 +206,14 @@
     const phrase = phrases.find(
       (p) => text.endsWith(p.lower) && !/[a-z0-9_]/.test(text.at(-p.word.length - 1) || ''),
     );
-    if (phrase) return { phrase, ranges: ranges.slice(-phrase.word.length) };
+    if (!phrase) return;
+    const ranges = offsets.slice(0, phrase.word.length).reverse().map(([text, index]) => {
+      const r = document.createRange();
+      r.setStart(text, index);
+      r.setEnd(text, index + 1);
+      return r;
+    });
+    return { phrase, ranges };
   }
 
   function star(ctx, x, y, radius) {
@@ -627,42 +641,63 @@
         )
       : palette;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const style = document.createElement('style');
-    document.head.append(style);
-    const rules = palette.map((color, i) => {
-      const name = names[i];
-      const idx = style.sheet.insertRule('::highlight(' + name + ') { color: ' + palette[i] + ' }', i);
-      return style.sheet.cssRules[idx].style;
-    });
+    const scope = editor.parentElement && editor.parentElement !== document.body ? editor.parentElement : editor;
+    const vars = scope.style;
     const canvas = document.createElement('canvas');
     canvas.setAttribute('aria-hidden', 'true');
     canvas.dataset.astraSky = '';
     canvas.style.cssText = 'position:fixed;pointer-events:none;z-index:2147483646;inset:0 auto auto 0';
     if (!reduced) document.body.append(canvas);
     const ctx = canvas.getContext('2d');
-    const start = performance.now();
     const textStyle = getComputedStyle(ranges[0].startContainer.parentElement);
-    const font = parseFloat(textStyle.fontSize);
     const originalColor = textStyle.color;
-    const scale = devicePixelRatio;
     const clamp = (n) => Math.min(1, Math.max(0, n));
-    active = { canvas, style, frame: 0, last: ranges.at(-1) };
+    let boxes, left, top, width, height, font, scale, nextCheck = 0;
+    let dirty = true;
+    const invalidate = () => { dirty = true; };
+    const changes = new MutationObserver(invalidate);
+    changes.observe(editor, { subtree: true, childList: true, characterData: true });
+    const resize = new ResizeObserver(invalidate);
+    resize.observe(editor);
+    window.addEventListener('scroll', invalidate, true);
+    window.addEventListener('resize', invalidate);
+    function cleanup() {
+      resize.disconnect();
+      changes.disconnect();
+      window.removeEventListener('scroll', invalidate, true);
+      window.removeEventListener('resize', invalidate);
+      for (let i = 0; i < ranges.length; i++) {
+        vars.removeProperty('--astrabar-fg-' + i);
+        vars.removeProperty('--astrabar-glow-' + i);
+      }
+    }
+    const current = { canvas, cleanup, frame: 0, last: ranges.at(-1) };
+    active = current;
+    const previous = [];
+    const start = performance.now();
     function draw(now) {
+      if (active !== current) return;
       const ms = now - start;
-      if (
-        ms >= (reduced ? 800 : 2200) ||
-        !editor.isConnected ||
-        normalize(ranges.map((r) => r.toString()).join('')) !== phrase.lower
-      )
-        return stop();
-      const boxes = ranges.map((r) => r.getBoundingClientRect());
-      const bounds = editor.getBoundingClientRect();
-      if (boxes.some((b) => b.bottom < bounds.top || b.top > bounds.bottom)) return stop();
-      const left = Math.min(...boxes.map((b) => b.left)) - font * 2;
-      const top = Math.min(...boxes.map((b) => b.top)) - font * 2.6;
-      const width = Math.ceil(Math.max(...boxes.map((b) => b.right)) - left + font * 2);
-      const height = Math.ceil(Math.max(...boxes.map((b) => b.bottom)) - top + font * 2.6);
-      if (!reduced) {
+      if (ms >= (reduced ? 800 : 2200) || !editor.isConnected || !scope.contains(editor)) return stop();
+      if (!dirty && now >= nextCheck) {
+        // A layout shift outside the editor can move it without resizing it.
+        const first = ranges[0].getBoundingClientRect();
+        dirty = first.left !== boxes[0].left || first.top !== boxes[0].top || scale !== devicePixelRatio;
+        nextCheck = now + 100;
+      }
+      if (dirty) {
+        if (normalize(ranges.map((r) => r.toString()).join('')) !== phrase.lower) return stop();
+        font = parseFloat(textStyle.fontSize);
+        scale = devicePixelRatio;
+        boxes = ranges.map((r) => r.getBoundingClientRect());
+        const bounds = editor.getBoundingClientRect();
+        if (boxes.some((b) => b.bottom < bounds.top || b.top > bounds.bottom)) return stop();
+        left = Math.min(...boxes.map((b) => b.left)) - font * 2;
+        top = Math.min(...boxes.map((b) => b.top)) - font * 2.6;
+        width = Math.ceil(Math.max(...boxes.map((b) => b.right)) - left + font * 2);
+        height = Math.ceil(Math.max(...boxes.map((b) => b.bottom)) - top + font * 2.6);
+        nextCheck = now + 100;
+        dirty = false;
         if (canvas.width !== Math.ceil(width * scale) || canvas.height !== Math.ceil(height * scale)) {
           canvas.width = Math.ceil(width * scale);
           canvas.height = Math.ceil(height * scale);
@@ -670,6 +705,8 @@
           canvas.style.height = height + 'px';
         }
         canvas.style.transform = 'translate(' + left + 'px,' + top + 'px)';
+      }
+      if (!reduced) {
         ctx.setTransform(scale, 0, 0, scale, 0, 0);
         ctx.clearRect(0, 0, width, height);
       }
@@ -677,22 +714,18 @@
         const pos = i / (boxes.length - 1);
         const age = ms - pos * 380;
         if (age < 0 && !reduced) return;
-        if (!CSS.highlights.has(names[i])) CSS.highlights.set(names[i], new Highlight(ranges[i]));
+        if (!CSS.highlights.has(names[i])) {
+          CSS.highlights.set(names[i], new Highlight(ranges[i]));
+          if (reduced) vars.setProperty('--astrabar-fg-' + i, palette[i]);
+        }
         if (reduced) return;
-        const shine = clamp(1 - Math.abs(age - 85) / 160);
-        const fade = clamp((age - 1230) / 450);
-        const base = light ? 'color-mix(in srgb,' + palette[i] + ', #151227 32%)' : palette[i];
-        const shineColor = light ? '#412867' : 'white';
-        let color = 'color-mix(in srgb, ' + base + ', ' + shineColor + ' ' + shine * 72 + '%)';
-        if (id === 'middle' && Math.abs(pos - 0.5) < 0.24 && ms < 980)
-          color = 'color-mix(in srgb,' + base + ', transparent 65%)';
-        if (id === 'cool' && ms < 600)
-          color = 'color-mix(in srgb, ' + base + ', #f5833f ' + (100 - ms / 6) + '%)';
-        rules[i].color = 'color-mix(in srgb, ' + color + ', ' + originalColor + ' ' + fade * 100 + '%)';
-        const alpha = Math.round(128 * (1 - fade))
-          .toString(16)
-          .padStart(2, '0');
-        rules[i].textShadow = '0 0 ' + font * 0.38 + 'px ' + palette[i] + alpha;
+        // Skip the steady part of the sweep. Canvas motion continues independently.
+        const steady = age >= 245 && age < 1230 && !(id === 'cool' && ms < 600);
+        const phase = id === 'middle' && ms < 980 ? 1 : 2;
+        if (!steady || previous[i] !== phase) {
+          tint(i, pos, age, ms);
+          previous[i] = steady ? phase : 0;
+        }
         if (id !== 'orbit') return;
         const x = b.left - left + b.width / 2;
         const y = b.top - top + b.height / 2;
@@ -709,6 +742,22 @@
           );
         }
       });
+      function tint(i, pos, age, ms) {
+        const shine = clamp(1 - Math.abs(age - 85) / 160);
+        const fade = clamp((age - 1230) / 450);
+        const base = light ? 'color-mix(in srgb,' + palette[i] + ', #151227 32%)' : palette[i];
+        const shineColor = light ? '#412867' : 'white';
+        let color = 'color-mix(in srgb, ' + base + ', ' + shineColor + ' ' + shine * 72 + '%)';
+        if (id === 'middle' && Math.abs(pos - 0.5) < 0.24 && ms < 980)
+          color = 'color-mix(in srgb,' + base + ', transparent 65%)';
+        if (id === 'cool' && ms < 600)
+          color = 'color-mix(in srgb, ' + base + ', #f5833f ' + (100 - ms / 6) + '%)';
+        vars.setProperty('--astrabar-fg-' + i, 'color-mix(in srgb, ' + color + ', ' + originalColor + ' ' + fade * 100 + '%)');
+        const alpha = Math.round(128 * (1 - fade))
+          .toString(16)
+          .padStart(2, '0');
+        vars.setProperty('--astrabar-glow-' + i, '0 0 ' + font * 0.38 + 'px ' + palette[i] + alpha);
+      }
       if (!reduced && id !== 'orbit' && ms > 240) {
         const firstLine = boxes.filter((b) => Math.abs(b.top - boxes[0].top) < font * 0.5);
         const startX = firstLine[0].left;
@@ -1065,6 +1114,7 @@
       for (const bar of bars.values()) bar.remove();
       cancelAnimationFrame(pending);
       stop();
+      highlightStyle.remove();
       delete window[key];
     },
   };

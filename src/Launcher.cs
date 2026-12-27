@@ -18,13 +18,13 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("CuteFu")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 CuteFu")]
 [assembly: AssemblyDescription("Easter egg shortcuts for Codex on Windows")]
-[assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.2.1.0")]
 
 namespace AstraBar
 {
     internal static class Launcher
     {
-        private const string PackageFamily = "OpenAI.Codex_2p2nqsd0c76g0";
+        internal const string PackageFamily = "OpenAI.Codex_2p2nqsd0c76g0";
         private const string LaunchAlias = @"Microsoft\WindowsApps\chatgpt-desktop.exe";
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
@@ -36,8 +36,11 @@ namespace AstraBar
         }
 
         [STAThread]
-        private static int Main()
+        private static int Main(string[] args)
         {
+            if (args.Length == 1 && args[0] == "--stop-hotkey") return Hotkey.Stop();
+            if (args.Length == 2 && args[0] == "--hotkey") return Hotkey.Listen(args[1]);
+            if (args.Length != 0) return Links.Configure(args);
             using (var gate = new Mutex(false, @"Local\AstraBar-Launcher"))
             {
                 try { if (!gate.WaitOne(0)) return 0; }
@@ -64,6 +67,34 @@ namespace AstraBar
                 && GetPackageFamilyName(process.Handle, ref length, family) == 0
                 && family.ToString() == PackageFamily
                 && process.MainModule.FileName.EndsWith(@"\app\ChatGPT.exe", StringComparison.OrdinalIgnoreCase);
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr hwnd);
+        [DllImport("user32.dll")]
+        private static extern bool ShowWindowAsync(IntPtr hwnd, int command);
+        [DllImport("user32.dll")]
+        private static extern bool IsIconic(IntPtr hwnd);
+
+        private static void Activate(int pid)
+        {
+            using (var app = Process.GetProcessById(pid))
+            {
+                if (!IsCodex(app)) return;
+                var hwnd = app.MainWindowHandle;
+                if (hwnd != IntPtr.Zero)
+                {
+                    if (IsIconic(hwnd)) ShowWindowAsync(hwnd, 9);
+                    SetForegroundWindow(hwnd);
+                }
+                else
+                {
+                    // Let the Store client's single-instance handler reopen its tray window.
+                    var alias = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), LaunchAlias);
+                    if (File.Exists(alias))
+                        using (Process.Start(new ProcessStartInfo(alias) { UseShellExecute = false })) { }
+                }
+            }
         }
 
         private static int FindOrStart(out int port)
@@ -102,7 +133,11 @@ namespace AstraBar
                     owner = pid;
                 }
             }
-            if (owner != 0) return owner;
+            if (owner != 0)
+            {
+                Activate(owner);
+                return owner;
+            }
             if (running)
                 throw new InvalidOperationException(Local(
                     "Codex is already running. Quit it from the system tray, then open AstraBar again.",
