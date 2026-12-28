@@ -37,7 +37,7 @@ An unofficial Windows launcher for Codex with 44 animated phrases, one-click ins
 
 [观看 Codex 风格宣传短片（MP4）](docs/AstraBar-film-0.3.2.mp4)
 
-**模型切换（0.3.2）**　在输入框模型选择菜单中切换到 Astra、Sol、Terra 或 Luna，模型名上会分别出现行星、太阳、地球与新芽或弯月与星光，约 1.5 秒后淡出。重复选择同一模型或只改推理强度时不会播放。试打页的下拉菜单可以预览全部四种效果，不影响真实会话。客户端中可选的模型以你的账号为准。
+**模型切换（0.3.3）**　在输入框模型选择菜单中切换到 Astra、Sol、Terra 或 Luna，模型名上会分别出现行星、太阳、地球与新芽或弯月与星光，约 1.5 秒后淡出。重复选择同一模型或只改推理强度时不会播放。试打页的下拉菜单可以预览全部四种效果，不影响真实会话。客户端中可选的模型以你的账号为准。
 
 | 中文 · 暗色 | English · Light |
 | --- | --- |
@@ -60,7 +60,7 @@ AstraBar 是社区制作的桌面增强工具。启动器在 `127.0.0.1` 上使�
 
 ## English
 
-**Model switching (0.3.2)**　Switch to Astra, Sol, Terra or Luna in the composer to see orbiting planets, a sun, a globe with seedlings or a crescent moon on the model name for about 1.5 seconds. Reselecting a model or changing only the reasoning effort skips the animation. Try all four in the [demo picker](src/demo.html) without affecting your chat. Model availability in Codex depends on your account.
+**Model switching (0.3.3)**　Switch to Astra, Sol, Terra or Luna in the composer to see orbiting planets, a sun, a globe with seedlings or a crescent moon on the model name for about 1.5 seconds. Reselecting a model or changing only the reasoning effort skips the animation. Try all four in the [demo picker](src/demo.html) without affecting your chat. Model availability in Codex depends on your account.
 
 **Launch options**　Standalone mode is the default. Integration also redirects recognized ChatGPT.lnk and Codex.lnk files directly on your personal desktop and in your Start menu Programs folder, keeping the original names, icons and shortcut keys. Stale Store icon paths fall back to the current ChatGPT executable. The DragonCodexBoot option appears only when detected in integrated mode and requires separate opt-in. Store registrations, pinned apps, in-app hotkeys and custom arguments are untouched. An optional Ctrl + Alt + letter runs a tray helper now and at sign-in. Select None to disable it. Reinstall in standalone mode or uninstall to restore managed links and remove the helper's startup entry. Keep the local links.json backups until then. A later replacement pointing elsewhere is left alone.
 
@@ -105,6 +105,7 @@ Get-FileHash .\AstraBar-Setup-0.3.2-x64.exe -Algorithm SHA256
 ## License
 
 [MIT](LICENSE) © 2026 CuteFu
+
 
 
 

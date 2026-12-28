@@ -18,7 +18,7 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("CuteFu")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 CuteFu")]
 [assembly: AssemblyDescription("Easter egg shortcuts for Codex on Windows")]
-[assembly: AssemblyVersion("0.3.2.0")]
+[assembly: AssemblyVersion("0.3.3.0")]
 
 namespace AstraBar
 {

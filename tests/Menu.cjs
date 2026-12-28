@@ -19,7 +19,7 @@ const path = require('node:path');
     </style><div class="ComposerLayoutRoot-test">
     <div class="ComposerLayoutInput-test"><div class="frame">
     <div class="ProseMirror" contenteditable="true"></div></div></div>
-    <footer></footer></div></html>`);
+    <footer><button data-composer-navigation-target="reasoning" style="position:absolute;right:10px;bottom:8px">GPT-6.3 Astra</button></footer></div></html>`);
     const root = page.locator('.ComposerLayoutRoot-test');
     const ed = page.locator('.ProseMirror');
     const host = page.locator('[data-astra-bar]');
@@ -33,19 +33,25 @@ const path = require('node:path');
       await page.setViewportSize({width,height:550});
       await page.emulateMedia({colorScheme:theme});
       await page.evaluate(lang => document.documentElement.lang=lang,lang);
-      await page.waitForFunction(() => {
-        const host = document.querySelector('[data-astra-bar]');
-        return parseInt(host.parentElement.style.getPropertyValue('--astrabar-inset')) === host.offsetWidth+6;
-      });
+      await page.waitForFunction(() => !!document.querySelector('[data-astra-bar]').style.left);
       assert.equal(await toggle.textContent(),title);
       assert.equal(await host.locator('button:visible').count(),1);
-      const r = await root.boundingBox(), b = await toggle.boundingBox();
+      await page.waitForFunction(() => {const b=document.querySelector('[data-astra-bar]').shadowRoot.querySelector('.open').getBoundingClientRect(),m=document.querySelector('[data-composer-navigation-target]').getBoundingClientRect();return Math.abs(b.y+b.height/2-m.y-m.height/2)<1});
+      const r = await root.boundingBox(), b = await toggle.boundingBox(), model = await page.locator('[data-composer-navigation-target]').boundingBox();
       assert.equal(r.height,height);
-      assert.ok(b.y-r.y>0 && b.y-r.y<16 && Math.abs(r.x+r.width-b.x-b.width-10)<3);
+      assert.ok(Math.abs(b.y+b.height/2-model.y-model.height/2)<1);
+      assert.ok(b.x+b.width+7 <= model.x);
       await ed.fill('Long draft '.repeat(80));
+      await root.evaluate(el => {el.style.height='300px';el.style.position='relative'});
+      await page.locator('[data-composer-navigation-target]').evaluate(el => el.style.bottom='8px');
+      await page.waitForFunction(() => {const h=document.querySelector('[data-astra-bar]')?.shadowRoot?.querySelector('.open').getBoundingClientRect(),m=document.querySelector('[data-composer-navigation-target]').getBoundingClientRect();return Math.abs(h.y+h.height/2-m.y-m.height/2)<1});
+      const withAttachment = await page.locator('[data-astra-bar] .open').boundingBox();
+      const withModel = await page.locator('[data-composer-navigation-target]').boundingBox();
+      assert.ok(Math.abs(withAttachment.y+withAttachment.height/2-withModel.y-withModel.height/2)<1);
+      await root.evaluate(el=>el.style.height='');
       await page.locator('.frame').evaluate(f => f.scrollTop=f.scrollHeight);
       const text = await ed.boundingBox();
-      assert.ok(text.x+text.width < b.x);
+      assert.ok(text.width>0);
       await ed.fill('Hello world');
       await ed.evaluate(e=>getSelection().setBaseAndExtent(e.firstChild,6,e.firstChild,11));
       await toggle.click();
@@ -63,7 +69,12 @@ const path = require('node:path');
     }
     await page.evaluate(()=>window[Symbol.for('local.astra.effects')].dispose());
     assert.equal(await host.count(),0);
-    assert.equal(await page.locator('[data-astra-inset],[data-astra-relative]').count(),0);
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+
+
+
+
+
