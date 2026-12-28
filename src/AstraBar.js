@@ -78,6 +78,7 @@
         ['Astra', '星环巡游', 'A planetary flyby', 'orbit'],
         ['Sol', '日冕爆发', 'A solar flare', 'sun'],
         ['Terra', '万物生长', 'A planet sprouts to life', 'earth'],
+        ['Luna', '弦月与星光', 'A moonrise among stars', 'moon'],
         ['Attention Is All You Need', '标题祖师爷', 'Trace the attention links', 'attention'],
         ['Mixture of Experts', '专家分诊', 'Route a token to an expert', 'moe'],
       ],
@@ -102,8 +103,8 @@
     return /^zh(?:[-_]|$)/i.test(document.documentElement.lang || navigator.language) ? 'zh' : 'en';
   }
   const copy = {
-    zh: { rail: '彩蛋短语', title: '全部彩蛋', focus: '请先点击输入框' },
-    en: { rail: 'Easter egg shortcuts', title: 'All Easter eggs', focus: 'Click the editor first' },
+    zh: { title: '全部彩蛋', focus: '请先点击输入框' },
+    en: { title: 'All Easter eggs', focus: 'Click the editor first' },
   };
   const normalize = (value) =>
     value
@@ -122,6 +123,7 @@
   );
   const maxLength = Math.max(...phrases.map((p) => p.word.length));
   const colors = [
+    ['moon', '#7eaaff', '#dce7ff'],
     ['sun cook steam tea duck lottery compile melt', '#ff8142', '#ffd96a'],
     ['earth zen fit grok box float bisect', '#27b99b', '#a4e764'],
     ['stamp explode oom borrow off', '#ff5361', '#ff9960'],
@@ -151,12 +153,20 @@
   // CSSOM rule edits invalidate styles throughout long conversations. Keep the
   // rules fixed and change only properties inherited by this composer.
   const highlightStyle = document.createElement('style');
-  const highlightScope = ':is(.ProseMirror, [data-astra-demo])';
+  const highlightScope = ':is(.ProseMirror, [data-astra-demo], [data-model-selection-label])';
   highlightStyle.textContent = names.map((name, i) => {
     const pseudo = '::highlight(' + name + ')';
     return highlightScope + pseudo + ',' + highlightScope + ' *' + pseudo +
       '{color:var(--astrabar-fg-' + i + ');text-shadow:var(--astrabar-glow-' + i + ',none)}';
   }).join('');
+  // Reserve the measured button width outside the editable text. The desktop
+  // input wrapper also keeps the entry below attachments and above the toolbar.
+  highlightStyle.textContent += `
+    [data-astra-relative] { position:relative }
+    [data-astra-inset] .ProseMirror[contenteditable="true"] {
+      max-width:calc(100% - var(--astrabar-inset, 0px));
+    }
+  `;
   document.head.append(highlightStyle);
   let active = null;
   let pending = 0;
@@ -304,6 +314,32 @@
     ctx.globalAlpha = Math.min(1, t * 6, (1 - t) * 4);
     ctx.translate(0, (1 - rise) * 0.35 - 0.14 * wave);
     switch (id) {
+      case 'moon': {
+        const shimmer = light ? '#5364bd' : '#ddeaff';
+        for (const [i, x, y] of [[0, -1, 0.08], [1, 0.93, -0.18], [2, 0.57, 2.35], [3, -0.45, 2.5]]) {
+          ctx.fillStyle = shimmer;
+          star(ctx, x * span, y - wave * 0.14, 0.095 + 0.061 * Math.sin(t * 10 + i * 2.2));
+        }
+        ctx.translate((t - 0.5) * 0.52, 0.24 - wave * 0.34);
+        ctx.rotate(0.24 - t * 0.55);
+        ctx.scale(0.76 + wave * 0.24, 0.76 + wave * 0.24);
+        const halo = ctx.createRadialGradient(0, 0, 0.16, 0, 0, 0.88);
+        halo.addColorStop(0, '#8aaaff80');
+        halo.addColorStop(1, '#809aff00');
+        dot(0, 0, 0.88, halo);
+        const silver = ctx.createLinearGradient(-0.4, -0.4, 0.24, 0.55);
+        silver.addColorStop(0, light ? '#819bea' : '#ffffff');
+        silver.addColorStop(0.55, light ? '#617ed0' : '#c9ddff');
+        silver.addColorStop(1, light ? '#5351ab' : '#8799ff');
+        ctx.fillStyle = silver;
+        ctx.beginPath();
+        ctx.arc(0, 0, 0.54, -1.48, 0.24, true);
+        ctx.bezierCurveTo(-0.015, 0.32, -0.29, -0.16, 0.049, -0.538);
+        ctx.fill();
+        ctx.fillStyle = shimmer;
+        star(ctx, 0.32, -0.25, 0.09 + wave * 0.055);
+        break;
+      }
       case 'sun': {
         ctx.translate(0, 0.26 - wave * 0.35);
         ctx.rotate(t * 0.9);
@@ -619,7 +655,7 @@
     }
   }
 
-  function play(editor, { phrase, ranges }) {
+  function play(editor, { phrase, ranges, model = false }) {
     // Let the built-in decoration take precedence whenever the desktop editor provides it.
     if (
       nativeEffects.has(phrase.id) &&
@@ -641,11 +677,12 @@
         )
       : palette;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const scope = editor.parentElement && editor.parentElement !== document.body ? editor.parentElement : editor;
+    const scope = !model && editor.parentElement && editor.parentElement !== document.body ? editor.parentElement : editor;
     const vars = scope.style;
     const canvas = document.createElement('canvas');
     canvas.setAttribute('aria-hidden', 'true');
     canvas.dataset.astraSky = '';
+    if (model) canvas.dataset.astraModel = phrase.lower;
     canvas.style.cssText = 'position:fixed;pointer-events:none;z-index:2147483646;inset:0 auto auto 0';
     if (!reduced) document.body.append(canvas);
     const ctx = canvas.getContext('2d');
@@ -677,7 +714,8 @@
     const start = performance.now();
     function draw(now) {
       if (active !== current) return;
-      const ms = now - start;
+      // Keep the existing animation choreography, compressed to 1.5s in the footer.
+      const ms = (now - start) * (model && !reduced ? 2200 / 1500 : 1);
       if (ms >= (reduced ? 800 : 2200) || !editor.isConnected || !scope.contains(editor)) return stop();
       if (!dirty && now >= nextCheck) {
         // A layout shift outside the editor can move it without resizing it.
@@ -691,7 +729,9 @@
         scale = devicePixelRatio;
         boxes = ranges.map((r) => r.getBoundingClientRect());
         const bounds = editor.getBoundingClientRect();
-        if (boxes.some((b) => b.bottom < bounds.top || b.top > bounds.bottom)) return stop();
+        if (!bounds.width || boxes.some((b) => b.bottom < bounds.top || b.top > bounds.bottom)) return stop();
+        if (model && (boxes.some(b => b.width === 0 || b.right > bounds.right + 1) ||
+          getComputedStyle(editor).visibility !== 'visible')) return stop();
         left = Math.min(...boxes.map((b) => b.left)) - font * 2;
         top = Math.min(...boxes.map((b) => b.top)) - font * 2.6;
         width = Math.ceil(Math.max(...boxes.map((b) => b.right)) - left + font * 2);
@@ -817,9 +857,144 @@
     return !matchMedia('(prefers-color-scheme: dark)').matches;
   }
 
+  const modelLabel = '[data-model-selection-label]';
+  const picker = ':is(button,[role="button"]):has(' + modelLabel + ')';
+  const pickerMenu = '[role="menu"],[role="listbox"],[role="option"],[role^="menuitem"],' +
+    '[data-composer-dropdown-viewport],[data-composer-dropdown-presentation],[data-radix-popper-content-wrapper]';
+  const composerRoot = '[class*="ComposerLayoutRoot-"], [data-astra-composer]';
+  const modelPhrases = phrases.filter(p => ['orbit', 'sun', 'earth', 'moon'].includes(p.id));
+  const modelName = new RegExp('\\b(' + modelPhrases.map(p => p.lower).join('|') + ')\\b', 'i');
+
+  function selectionIn(button) {
+    // The client also renders hidden copies for fitting the label. Never animate those.
+    if (!button?.isConnected || !button.getClientRects().length) return;
+    const labels = [...button.querySelectorAll(modelLabel)].filter(el =>
+      el.getClientRects().length && getComputedStyle(el).visibility === 'visible');
+    if (!labels.length) return;
+    const id = labels[0].dataset.modelSelectionLabel || labels.map(el => el.textContent).join(' ');
+    for (const label of labels) {
+      const text = normalize(label.textContent);
+      const match = modelName.exec(text);
+      if (match) return { id, label, text, phrase: modelPhrases.find(p => p.lower === match[1]), offset: match.index };
+    }
+    return { id };
+  }
+
+  function playModel({ label, phrase, offset }) {
+    // Build text ranges without inserting nodes into React's button or moving the caret.
+    const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+    const ranges = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (let i = Math.max(0, offset); i < node.length; i++) {
+        const range = document.createRange();
+        range.setStart(node, i);
+        range.setEnd(node, i + 1);
+        ranges.push(range);
+        if (ranges.length === phrase.word.length) return play(label, { phrase, ranges, model: true });
+      }
+      offset -= node.length;
+    }
+  }
+
+  // Only observe a composer while its picker is being used. Opening another thread,
+  // restoring a window or receiving initial model data must not count as a selection.
+  let picking;
+  function cancelPick() {
+    if (!picking) return;
+    picking.observer.disconnect();
+    clearTimeout(picking.expiry);
+    clearTimeout(picking.settle);
+    picking = null;
+  }
+  function beginPick(button) {
+    if (picking?.button === button && !picking.chosen) return;
+    cancelPick();
+    const root = button.closest(composerRoot);
+    const before = root && selectionIn(button);
+    if (!before) return;
+    const url = location.href;
+    const session = { button, observer: new MutationObserver(schedule) };
+    picking = session;
+    session.observer.observe(root, {
+      subtree: true, childList: true, characterData: true,
+      attributeFilter: ['data-model-selection-label', 'aria-expanded'],
+    });
+    session.expiry = setTimeout(cancelPick, 90000);
+    function schedule() {
+      if (picking !== session || !session.chosen || session.settle) return;
+      session.settle = setTimeout(() => {
+        session.settle = 0;
+        if (!root.isConnected || location.href !== url || document.hidden) return cancelPick();
+        const target = button.isConnected && button.getClientRects().length ? button :
+          [...root.querySelectorAll(picker)].find(el => selectionIn(el));
+        // The merged picker returns to its effort panel and keeps aria-expanded=true.
+        // The visible trigger's new model is the commit signal, even with that panel open.
+        if (!target) return;
+        const after = selectionIn(target);
+        if (!after?.phrase || after.id === before.id) return;
+        if (session.expected && after.phrase.lower !== session.expected) return;
+        // A label can be committed one render after its model id.
+        if (after.text === before.text) return;
+        cancelPick();
+        playModel(after);
+      }, 85);
+    }
+    session.choose = (expected) => {
+      session.chosen = true;
+      session.expected = expected;
+      clearTimeout(session.expiry);
+      session.expiry = setTimeout(cancelPick, 2000);
+      schedule();
+    };
+  }
+  function pickerInteraction(event) {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const keydown = event.type === 'keydown';
+    if (keydown && event.key === 'Escape') {
+      if (!picking?.chosen) cancelPick();
+      return;
+    }
+    if (keydown && !['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    const item = target.closest('[role="menuitemradio"],[role="option"],[data-model-picker-list] [role="menuitem"]');
+    const expected = item && modelName.exec(normalize(item.textContent))?.[1];
+    if (expected) {
+      if (keydown && event.key.startsWith('Arrow')) return;
+      // The menu lives outside the composer and can accept several picks without
+      // reopening the trigger. Resolve its owner again for each selection.
+      const popup = item.closest('[role="menu"],[role="listbox"]');
+      const owner = popup?.id && document.querySelector(picker + '[aria-controls="' + CSS.escape(popup.id) + '"]');
+      if (owner && picking?.button !== owner) beginPick(owner);
+      picking?.choose(expected);
+      return;
+    }
+    if (picking && target.closest(pickerMenu)) {
+      if (!item && !target.closest('[data-model-picker-view-toggle],[data-reasoning-slider]') &&
+          (!keydown || !event.key.startsWith('Arrow'))) picking.choose();
+      return;
+    }
+    const button = target.closest('button,[role="button"]');
+    if (button?.querySelector(modelLabel)) {
+      if (picking && keydown && button.getAttribute('aria-expanded') === 'true' &&
+          ['Enter', ' '].includes(event.key)) return picking.choose();
+      return beginPick(button);
+    }
+    if (!picking) return;
+    if (keydown && event.key.startsWith('Arrow')) return;
+    // Some builds expose plain buttons inside a detached custom popup.
+    if (picking.button.getAttribute('aria-expanded') === 'true' && button &&
+        modelName.test(button.textContent)) return picking.choose();
+    if (!picking.chosen) cancelPick();
+  }
+  for (const event of ['pointerdown', 'click', 'keydown'])
+    window.addEventListener(event, pickerInteraction, options);
+  for (const event of ['popstate', 'hashchange', 'visibilitychange'])
+    window.addEventListener(event, cancelPick, { signal: listeners.signal });
+
   const css = `
     :host {
-      display:block; width:100%; min-width:0; font:inherit; line-height:1.3;
+      display:block; position:absolute; top:11px; right:10px; z-index:2;
+      width:max-content; font:inherit; line-height:1.3; -webkit-app-region:no-drag;
       --fg:light-dark(#252528,#f0f0f1);
       --muted:light-dark(#656568,#b5b5b9);
       --line:light-dark(#0002,#fff2);
@@ -832,19 +1007,11 @@
       display:inline-flex; gap:6px; align-items:center; justify-content:center }
     button:focus-visible { outline:2px solid #758aff; outline-offset:-2px }
     button:hover, button[aria-pressed=true], button[aria-expanded=true] { background:var(--hover); color:var(--fg) }
-    .rail { display:flex; align-items:center; padding:4px 5px 0; gap:2px; height:33px;
-      color:var(--muted); font-size:12px; container-type:inline-size }
-    .rail button { height:27px; padding:0 8px; flex:none }
-    .rail .open { margin-left:auto; gap:5px }
-    .rule { width:1px; height:12px; background:var(--line); margin:0 5px; flex:none }
+    .open { height:26px; padding:0 8px; font-size:12px; font-weight:450;
+      color:var(--muted); gap:5px; border-radius:9px }
     .arrow { width:6px; height:6px; border-left:1.35px solid; border-top:1.35px solid;
       transform:translateY(1px) rotate(45deg); margin:0 3px }
     [aria-expanded=true] .arrow { transform:translateY(-1px) rotate(225deg) }
-    .orb { position:relative; width:12px; height:12px; display:block; border-radius:50%; flex:none }
-    .orbit { background:linear-gradient(135deg,#729aff,#aa74ed); transform:rotate(-27deg); margin:0 2px }
-    .orbit::after { content:""; position:absolute; inset:3px -4px; border:1px solid light-dark(#7565c7,#d4c1ff); border-radius:50% }
-    .sun { background:radial-gradient(circle at 36% 28%,#ffe596,#ff9526 75%); box-shadow:0 0 0 1px light-dark(#bf750055,#ffbd6144) }
-    .earth { background:radial-gradient(ellipse at 28% 28%,#71c27d 30%,transparent 31%),radial-gradient(circle at 78% 78%,#58bd87 25%,transparent 26%),#5199e8 }
     .menu { position:fixed; inset:auto; margin:0; padding:7px; border:1px solid var(--line);
       background:var(--surface); border-radius:16px; box-shadow:0 8px 32px #0002,0 1px 5px #0001;
       color:var(--fg); font:inherit; font-size:13px; overflow:auto; overscroll-behavior:contain }
@@ -858,12 +1025,6 @@
     .list .word span { min-width:0 }
     .list .word::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--dot); flex:none }
     .list small { padding-left:13px }
-    @container (max-width:536px) { .rail button { padding:0 5px } }
-    @container (max-width:483px) { .rail .third {display:none} }
-    @container (max-width:406px) { .rail .second {display:none} }
-    @container (max-width:352px) { .rail .first, .rule {display:none} }
-    @container (max-width:277px) { .rail .orb {display:none} }
-    @container (max-width:230px) { .rail .quick {display:none} }
   `;
 
   const bars = new Map();
@@ -882,12 +1043,16 @@
       return node;
     };
     make('style', shadow, '', css);
-    const rail = make('div', shadow, 'rail');
-    rail.setAttribute('role', 'group');
+    const anchor = editor.closest('[class*="ComposerLayoutInput-"]') || root;
+    const toggle = make('button', shadow, 'open');
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-controls', 'astra-phrases');
     let locale = language();
     let selected = 0;
     const menu = make('div', shadow, 'menu');
+    menu.id = 'astra-phrases';
     menu.popover = 'manual';
+    menu.setAttribute('role', 'group');
 
     const tabs = make('div', menu, 'tabs');
     const list = make('div', menu, 'list');
@@ -960,28 +1125,12 @@
         if (result) play(editor, result);
       });
     }
-    const shortcuts = new Map();
-    function addQuick(id, cls) {
-      const phrase = phrases.find((p) => p.id === id);
-      const button = make('button', rail, 'quick ' + cls);
-      if (['orbit', 'sun', 'earth'].includes(id)) make('span', button, 'orb ' + id);
-      make('span', button, '', phrase.word);
-      shortcuts.set(button, phrase);
-      button.onclick = () => insert(phrase);
-    }
-    for (const id of ['orbit', 'sun', 'earth']) addQuick(id, '');
-    make('i', rail, 'rule');
-    addQuick('swarmIt', 'first');
-    addQuick('zergIt', 'second');
-    addQuick('mega', 'third');
-    const toggle = make('button', rail, 'open');
-    toggle.setAttribute('aria-expanded', 'false');
     const position = () => {
       if (!menu.matches(':popover-open')) return;
-      const b = rail.getBoundingClientRect();
-      if (b.top < 0 || b.top > innerHeight) return close();
-      const width = Math.min(518, innerWidth - 20, Math.max(300, b.width));
-      const above = b.top > Math.min(350, innerHeight * 0.55);
+      const b = toggle.getBoundingClientRect();
+      if (!b.width || b.top < 0 || b.top > innerHeight) return close();
+      const width = Math.min(518, innerWidth - 20, Math.max(300, root.getBoundingClientRect().width));
+      const above = b.top >= innerHeight - b.bottom;
       menu.style.width = width + 'px';
       menu.style.maxHeight = (above ? b.top - 16 : innerHeight - b.bottom - 16) + 'px';
       menu.style.left = Math.max(10, Math.min(innerWidth - width - 10, b.right - width)) + 'px';
@@ -1007,11 +1156,9 @@
     function localize() {
       locale = language();
       host.lang = locale;
-      rail.setAttribute('aria-label', copy[locale].rail);
       menu.setAttribute('aria-label', copy[locale].title);
       toggle.textContent = copy[locale].title;
       make('i', toggle, 'arrow');
-      for (const [button, phrase] of shortcuts) button.title = phrase.hint[locale];
       tabs.replaceChildren();
       groups.forEach(([zh, en], index) => {
         const tab = make('button', tabs, '', locale === 'zh' ? zh : en);
@@ -1052,11 +1199,21 @@
       },
       { capture: true, signal },
     );
-    const measure = new ResizeObserver(position);
-    measure.observe(rail);
+    if (getComputedStyle(anchor).position === 'static') anchor.dataset.astraRelative = '';
+    anchor.append(host);
+    const measure = new ResizeObserver(() => {
+      // The demo has its own top padding. The native editor starts on the same line.
+      if (!root.hasAttribute('data-astra-composer')) {
+        anchor.dataset.astraInset = '';
+        anchor.style.setProperty('--astrabar-inset', toggle.offsetWidth + 6 + 'px');
+      }
+      position();
+    });
+    measure.observe(toggle);
+    measure.observe(anchor);
+    measure.observe(root);
     window.addEventListener('resize', position, { signal });
     window.addEventListener('scroll', position, { signal, capture: true });
-    root.after(host);
     bars.set(editor, {
       host,
       root,
@@ -1064,6 +1221,9 @@
         lifecycle.abort();
         measure.disconnect();
         localeObserver.disconnect();
+        delete anchor.dataset.astraRelative;
+        delete anchor.dataset.astraInset;
+        anchor.style.removeProperty('--astrabar-inset');
         host.remove();
         bars.delete(editor);
       },
@@ -1075,14 +1235,14 @@
         !editor.isConnected ||
         !bar.host.isConnected ||
         !bar.root.contains(editor) ||
+        !bar.root.contains(bar.host) ||
         !editor.matches(selector)
       )
         bar.remove();
     }
     for (const editor of document.querySelectorAll(selector)) {
       if (bars.has(editor)) continue;
-      const root =
-        editor.closest('[class*="ComposerLayoutRoot-"]') || editor.closest('[data-astra-composer]');
+      const root = editor.closest(composerRoot);
       if (root) mount(editor, root);
     }
   }
@@ -1109,6 +1269,7 @@
   window[key] = {
     dispose() {
       listeners.abort();
+      cancelPick();
       observer.disconnect();
       cancelAnimationFrame(scheduled);
       for (const bar of bars.values()) bar.remove();

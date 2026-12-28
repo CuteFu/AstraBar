@@ -43,8 +43,8 @@ Page custom ModePage ModeLeave
 
 LangString TitleText ${LANG_ENGLISH} "AstraBar"
 LangString TitleText ${LANG_SIMPCHINESE} "AstraBar"
-LangString Intro ${LANG_ENGLISH} "Add 43 Easter eggs to the Microsoft Store version of Codex.$\r$\n$\r$\nQuit Codex from the tray first. Choose shortcuts on the next page. Setup launches Codex when finished.$\r$\n$\r$\nAstraBar opens a debugging port on 127.0.0.1. Local programs may control the session until you fully quit Codex."
-LangString Intro ${LANG_SIMPCHINESE} "在 Microsoft Store 版 Codex 的输入框下添加 43 个彩蛋。$\r$\n$\r$\n请先从系统托盘退出 Codex。下一步选择启动方式，安装后会自动启动。$\r$\n$\r$\nAstraBar 会在本机 127.0.0.1 开启调试端口。完全退出 Codex 前，本机其他程序也可能通过该端口控制会话。"
+LangString Intro ${LANG_ENGLISH} "Add 44 Easter eggs to the Microsoft Store version of Codex.$\r$\n$\r$\nQuit Codex from the tray first. Choose shortcuts on the next page. Setup launches Codex when finished.$\r$\n$\r$\nAstraBar opens a debugging port on 127.0.0.1. Local programs may control the session until you fully quit Codex."
+LangString Intro ${LANG_SIMPCHINESE} "在 Microsoft Store 版 Codex 的输入框右上角添加含 44 个彩蛋的菜单。$\r$\n$\r$\n请先从系统托盘退出 Codex。下一步选择启动方式，安装后会自动启动。$\r$\n$\r$\nAstraBar 会在本机 127.0.0.1 开启调试端口。完全退出 Codex 前，本机其他程序也可能通过该端口控制会话。"
 LangString ModeTitle ${LANG_ENGLISH} "Launch options"
 LangString ModeTitle ${LANG_SIMPCHINESE} "选择启动方式"
 LangString ModeHint ${LANG_ENGLISH} "Both modes add AstraBar to your desktop and Start menu. Run setup again to switch."

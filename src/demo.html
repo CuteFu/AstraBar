@@ -14,25 +14,74 @@
   [data-astra-demo]:empty::before { content:'Astra'; color:#767689; pointer-events:none }
   [data-astra-demo]:focus { border-color:#8b88d5 }
   button { float:right; margin-left:6px; color:inherit; background:transparent; padding:6px 12px; border:1px solid light-dark(#ddd,#444); border-radius:16px; font:13px system-ui,sans-serif; cursor:pointer }
+  [data-astra-composer] {position:relative}
+  #model {position:absolute;right:14px;bottom:10px;border:none;font-size:15px;display:flex;align-items:center;gap:5px}
+  #model::after {content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg);margin-left:3px}
+  #model [data-reasoning-effort] {opacity:.62}
+  #model:focus-visible {outline:2px solid #8b88d5;outline-offset:2px}
+  #models {position:absolute;right:14px;bottom:50px;z-index:3;padding:5px;min-width:142px;border-radius:14px;background:light-dark(#fff,#272729);box-shadow:0 5px 25px #0003;border:1px solid light-dark(#ddd,#444)}
+  #models button {float:none;display:block;width:100%;border:none;margin:0;text-align:left;padding:9px 12px;border-radius:9px}
+  #model:hover,#models button:hover,#models button[aria-checked=true] {background:light-dark(#0001,#fff1)}
   @media (max-width: 410px) { h1 {clear:both; padding-top:12px} }
 </style>
 <main>
   <button type="button" id="language">English</button>
   <button type="button" id="theme">切换明暗</button>
   <h1>AstraBar</h1>
-  <p>输入 Sol 或 Terra 试试。打开「全部彩蛋」可按用途点选 43 条短语。</p>
-  <div data-astra-composer><div data-astra-demo role="textbox" aria-label="试打区" contenteditable="plaintext-only" spellcheck="false"></div></div>
+  <p>输入 Sol 或 Terra 试试。打开「全部彩蛋」可按用途点选 44 条短语。</p>
+  <div data-astra-composer>
+    <div data-astra-demo role="textbox" aria-label="试打区" contenteditable="plaintext-only" spellcheck="false"></div>
+    <button id="model" type="button" data-composer-navigation-target="reasoning" aria-expanded="false" aria-haspopup="menu" aria-controls="models">
+      <span data-model-selection-label="demo-astra"><span>GPT-6.3 Astra</span></span>
+      <span data-reasoning-effort="high">高</span>
+    </button>
+    <div id="models" role="menu" aria-labelledby="model" hidden>
+      <button type="button" role="menuitemradio" aria-checked="true">Astra</button>
+      <button type="button" role="menuitemradio" aria-checked="false">Sol</button>
+      <button type="button" role="menuitemradio" aria-checked="false">Terra</button>
+      <button type="button" role="menuitemradio" aria-checked="false">Luna</button>
+    </div>
+  </div>
 </main>
 <script src="AstraBar.js"></script>
 <script>
   const language = document.querySelector('#language');
   const theme = document.querySelector('#theme');
+  const trigger = document.querySelector('#model');
+  const label = trigger.querySelector('[data-model-selection-label]');
+  const menu = document.querySelector('#models');
+  const choices = [...menu.children];
+  function toggleMenu(open) {
+    trigger.setAttribute('aria-expanded', String(open));
+    menu.hidden = !open;
+    if (open) menu.querySelector('[aria-checked=true]').focus();
+  }
+  trigger.onclick = () => toggleMenu(menu.hidden);
+  for (const item of choices) item.onclick = () => {
+    label.dataset.modelSelectionLabel = 'demo-' + item.textContent.toLowerCase();
+    label.firstElementChild.textContent = item.textContent === 'Astra' ? 'GPT-6.3 Astra' : item.textContent;
+    for (const choice of choices) choice.setAttribute('aria-checked', String(choice === item));
+    toggleMenu(false);
+    trigger.focus();
+  };
+  document.addEventListener('pointerdown', event => {
+    if (!trigger.contains(event.target) && !menu.contains(event.target)) toggleMenu(false);
+  });
+  menu.onkeydown = event => {
+    if (event.key === 'Escape') { toggleMenu(false); trigger.focus(); }
+    if (['ArrowDown','ArrowUp'].includes(event.key)) {
+      event.preventDefault();
+      const i = choices.indexOf(document.activeElement);
+      choices[(i + (event.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length].focus();
+    }
+  };
   function localize(zh) {
     document.documentElement.lang = zh ? 'zh-CN' : 'en';
     document.title = zh ? 'AstraBar · 彩蛋试打' : 'AstraBar · Easter egg demo';
     language.textContent = zh ? 'English' : '中文';
     theme.textContent = zh ? '切换明暗' : 'Toggle theme';
-    document.querySelector('p').textContent = zh ? '输入 Sol 或 Terra 试试。打开「全部彩蛋」可按用途点选 43 条短语。' : 'Type Sol or Terra, or browse 43 phrases under “All Easter eggs”.';
+    document.querySelector('p').textContent = zh ? '点右下角的模型名预览切换动画，或打开右上角的「全部彩蛋」试用 44 条短语。' : 'Click the model name to preview a switch, or browse 44 phrases under “All Easter eggs” at the top right.';
+    trigger.querySelector('[data-reasoning-effort]').textContent = zh ? '高' : 'High';
     document.querySelector('[data-astra-demo]').setAttribute('aria-label',zh ? '试打区' : 'Try a phrase');
   }
   localize(navigator.language.toLowerCase().startsWith('zh'));

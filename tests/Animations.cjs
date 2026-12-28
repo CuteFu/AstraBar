@@ -59,7 +59,7 @@ const path = require('node:path');
       check(!ed.parentElement.style.cssText.includes('--astrabar-'), 'no stale custom properties');
       return seen;
     });
-    assert.equal(count,43);
+    assert.equal(count,44);
     await page.emulateMedia({ reducedMotion:'reduce' });
     await page.reload();
     await page.locator('[data-astra-demo]').fill('Astra');
@@ -67,6 +67,6 @@ const path = require('node:path');
     assert.equal(await page.locator('[data-astra-sky]').count(),0);
     await page.waitForFunction(() => !CSS.highlights.has('astra-letter-0'));
     assert.deepEqual(errors,[]);
-    console.log('PASS: 43 phrases, nested text, layout changes, deletion, reduced motion');
+    console.log('PASS: 44 phrases, nested text, layout changes, deletion, reduced motion');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });
