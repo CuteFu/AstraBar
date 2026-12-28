@@ -35,7 +35,7 @@ An unofficial Windows launcher for Codex with 44 animated phrases, one-click ins
 
 **试用**　下载源码后用新版 Edge 或 Chrome 打开 [src/demo.html](src/demo.html)，可以独立切换语言和主题。输入框右上角的「全部彩蛋」菜单可浏览 44 条短语。完整词表和出处见 [彩蛋手册](docs/phrases.zh-CN.md)。
 
-**模型切换（0.3.2）**　在输入框模型选择菜单中切换到 Astra、Sol、Terra 或 Luna，模型名上会分别出现行星、太阳、地球与新芽或弯月与星光，约 1.5 秒后淡出。重复选择同一模型或只改推理强度时不会播放。试打页的下拉菜单可以预览全部四种效果，不影响真实会话。客户端中可选的模型以你的账号为准。
+[观看 Codex 风格宣传短片（MP4）](docs/AstraBar-film-0.3.2.mp4)`r`n`r`n**模型切换（0.3.2）**　在输入框模型选择菜单中切换到 Astra、Sol、Terra 或 Luna，模型名上会分别出现行星、太阳、地球与新芽或弯月与星光，约 1.5 秒后淡出。重复选择同一模型或只改推理强度时不会播放。试打页的下拉菜单可以预览全部四种效果，不影响真实会话。客户端中可选的模型以你的账号为准。
 
 | 中文 · 暗色 | English · Light |
 | --- | --- |
@@ -103,4 +103,5 @@ Get-FileHash .\AstraBar-Setup-0.3.2-x64.exe -Algorithm SHA256
 ## License
 
 [MIT](LICENSE) © 2026 CuteFu
+
 
