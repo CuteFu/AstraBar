@@ -1,4 +1,6 @@
-﻿Unicode True
+﻿; SPDX-FileCopyrightText: 2026 CuteFu
+; SPDX-License-Identifier: GPL-3.0-only
+Unicode True
 RequestExecutionLevel user
 SetCompressor /SOLID zlib
 ManifestDPIAware true
@@ -7,7 +9,7 @@ OutFile "..\dist\AstraBar-Setup-${VERSION}-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\AstraBar"
 AutoCloseWindow true
 ShowInstDetails nevershow
-BrandingText "AstraBar ${VERSION}"
+BrandingText "AstraBar ${VERSION}  |  GPLv3"
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "AstraBar"
 VIAddVersionKey "FileDescription" "AstraBar Setup"
@@ -192,6 +194,7 @@ Section "AstraBar"
   skip_stop:
   File "..\dist\AstraBar.exe"
   File "/oname=LICENSE.txt" "..\LICENSE"
+  File "..\NOTICE.txt"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   IfErrors error
   WriteRegStr HKCU "${APPKEY}" "DisplayName" "AstraBar"
@@ -247,6 +250,7 @@ Section "Uninstall"
   IfErrors restore_error
   DeleteRegKey HKCU "${APPKEY}"
   Delete "$INSTDIR\LICENSE.txt"
+  Delete "$INSTDIR\NOTICE.txt"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
   Goto done

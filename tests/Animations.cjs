@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 CuteFu
+// SPDX-License-Identifier: GPL-3.0-only
 // Optional test dependency: playwright-core. Uses only the isolated, local demo page.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright-core');

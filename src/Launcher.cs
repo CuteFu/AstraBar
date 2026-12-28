@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 CuteFu
+// SPDX-License-Identifier: GPL-3.0-only
 using System;
 using System.Diagnostics;
 using System.Globalization;
@@ -17,8 +19,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("AstraBar")]
 [assembly: AssemblyCompany("CuteFu")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 CuteFu")]
-[assembly: AssemblyDescription("Easter egg shortcuts for Codex on Windows")]
-[assembly: AssemblyVersion("0.3.4.0")]
+[assembly: AssemblyDescription("Easter egg shortcuts for Codex on Windows (GPL-3.0-only)")]
+[assembly: AssemblyVersion("0.3.5.0")]
 
 namespace AstraBar
 {

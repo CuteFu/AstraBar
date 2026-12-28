@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CuteFu
+# SPDX-License-Identifier: GPL-3.0-only
 param([string]$Binary = "$PSScriptRoot\..\dist\AstraBar.exe")
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $env:TEMP ("astrabar-qa-" + [Guid]::NewGuid().ToString('N'))

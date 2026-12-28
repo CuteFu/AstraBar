@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 CuteFu
+// SPDX-License-Identifier: GPL-3.0-only
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright-core');
 const path = require('node:path');

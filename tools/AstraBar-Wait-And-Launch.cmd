@@ -1,3 +1,5 @@
+@rem SPDX-FileCopyrightText: 2026 CuteFu
+@rem SPDX-License-Identifier: GPL-3.0-only
 @echo off
 setlocal
 chcp 65001 >nul

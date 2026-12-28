@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 CuteFu
+// SPDX-License-Identifier: GPL-3.0-only
 (() => {
   'use strict';
   if (window !== top || !globalThis.CSS?.highlights || !globalThis.Highlight) return;

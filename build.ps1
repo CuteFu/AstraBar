@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 CuteFu
+# SPDX-License-Identifier: GPL-3.0-only
 param(
     [string]$MakeNSIS = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
 )
