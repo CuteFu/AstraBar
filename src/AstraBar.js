@@ -159,12 +159,19 @@
     return highlightScope + pseudo + ',' + highlightScope + ' *' + pseudo +
       '{color:var(--astrabar-fg-' + i + ');text-shadow:var(--astrabar-glow-' + i + ',none)}';
   }).join('');
-  // Reserve the measured button width outside the editable text. The desktop
-  // input wrapper also keeps the entry below attachments and above the toolbar.
+  // Only the first visible row needs space for the corner button. Attachment
+  // trays may stay mounted when empty, so use the client's visibility flag.
   highlightStyle.textContent += `
     [data-astra-relative] { position:relative }
-    [data-astra-inset] .ProseMirror[contenteditable="true"] {
-      max-width:calc(100% - var(--astrabar-inset, 0px));
+    [data-astra-inset] :is([data-visible-attachments], [class*="ComposerLayoutReplyContext-"]) {
+      max-width:calc(100% - var(--astrabar-inset));
+      box-sizing:border-box;
+    }
+    [data-astra-inset]:not(:has([data-visible-attachments], [class*="ComposerLayoutReplyContext-"])):not([data-composer-layout="single-line"]) .ProseMirror[contenteditable="true"] {
+      max-width:calc(100% - var(--astrabar-inset));
+    }
+    [data-astra-inset][data-composer-layout="single-line"]:not(:has([data-visible-attachments], [class*="ComposerLayoutReplyContext-"])) [class*="ComposerLayoutFooter-"] {
+      margin-right:var(--astrabar-inset);
     }
   `;
   document.head.append(highlightStyle);
@@ -993,7 +1000,7 @@
 
   const css = `
     :host {
-    display:block; position:fixed; z-index:2;
+      display:block; position:absolute; top:calc(11px + var(--astrabar-scroll, 0px)); right:10px; z-index:11;
       width:max-content; font:inherit; line-height:1.3; -webkit-app-region:no-drag;
       --fg:light-dark(#252528,#f0f0f1);
       --muted:light-dark(#656568,#b5b5b9);
@@ -1043,9 +1050,6 @@
       return node;
     };
     make('style', shadow, '', css);
-    const anchor = editor.closest('[class*="ComposerLayoutInput-"]') || root;
-    const modelButton = root.querySelector('[data-composer-navigation-target="reasoning"]') ||
-      root.querySelector('[data-astra-composer] #model');
     const toggle = make('button', shadow, 'open');
     toggle.setAttribute('aria-expanded', 'false');
     toggle.setAttribute('aria-controls', 'astra-phrases');
@@ -1128,13 +1132,6 @@
       });
     }
     const position = () => {
-      const modelBox = modelButton?.getBoundingClientRect();
-      if (modelBox?.width && modelBox.top >= 0 && modelBox.bottom <= innerHeight) {
-        const buttonHeight = toggle.offsetHeight || 26;
-        const x = Math.max(8, modelBox.left - (toggle.offsetWidth || 110) - 8);
-        host.style.left = x + 'px';
-        host.style.top = modelBox.top + (modelBox.height - buttonHeight) / 2 + 'px';
-      }
       if (!menu.matches(':popover-open')) return;
       const b = toggle.getBoundingClientRect();
       if (!b.width || b.top < 0 || b.top > innerHeight) return close();
@@ -1208,15 +1205,23 @@
       },
       { capture: true, signal },
     );
+    if (getComputedStyle(root).position === 'static') root.dataset.astraRelative = '';
     root.append(host);
+    const pin = () => {
+      host.style.setProperty('--astrabar-scroll', root.scrollTop + 'px');
+      position();
+    };
+    root.addEventListener('scroll', pin, { signal, passive:true });
+    pin();
     const measure = new ResizeObserver(() => {
+      if (!root.hasAttribute('data-astra-composer') && toggle.offsetWidth) {
+        root.dataset.astraInset = '';
+        root.style.setProperty('--astrabar-inset', toggle.offsetWidth + 16 + 'px');
+      }
       position();
     });
     measure.observe(toggle);
-    measure.observe(anchor);
     measure.observe(root);
-    if (modelButton) measure.observe(modelButton);
-    position();
     window.addEventListener('resize', position, { signal });
     window.addEventListener('scroll', position, { signal, capture: true });
     bars.set(editor, {
@@ -1226,6 +1231,9 @@
         lifecycle.abort();
         measure.disconnect();
         localeObserver.disconnect();
+        delete root.dataset.astraRelative;
+        delete root.dataset.astraInset;
+        root.style.removeProperty('--astrabar-inset');
         host.remove();
         bars.delete(editor);
       },
